@@ -19,7 +19,20 @@ python model_ConvBiLSTM/conv_bilstm.py
 python model_ConvBiLSTM/tune_conv_bilstm.py --trials 30
 ```
 
-The network has 1.37 million parameters and takes about 1.7 minutes per epoch on a CPU. With the paper's learning rate of 10⁻⁴ it needs many epochs, so run it on a GPU (Colab), which is used automatically when present.
+The network has 1.37 million parameters and takes about 1.7 minutes per epoch on a CPU. With the paper's learning rate of 10⁻⁴ it needs many epochs, so run it on a GPU, which is used automatically when present.
+
+### On Colab (GPU)
+
+[`conv_bilstm_colab.ipynb`](conv_bilstm_colab.ipynb) does the same as the three commands above on a Colab GPU. Open it in Colab, choose *Runtime → Change runtime type → GPU*, then *Runtime → Run all*. It clones the repo branch named in `BRANCH` and runs `preprocess.py` there, so push that branch first. Otherwise it asks you to upload the four files in `features/`. Switches in its Settings cell:
+
+| Setting | What it does |
+|---|---|
+| `RUN_DEFAULTS` | One run with the paper's settings, as `conv_bilstm.py` |
+| `RUN_SEARCH` | The Optuna search, as `tune_conv_bilstm.py`, then the holdout RMSE |
+| `USE_AMP` | Mixed precision on the GPU, for speed; turn it off if the losses turn NaN |
+| `USE_DRIVE` | Keep the Optuna database in Google Drive between sessions |
+
+It downloads the test predictions and the Optuna database at the end.
 
 ## Preprocessing
 
