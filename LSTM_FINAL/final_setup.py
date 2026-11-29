@@ -12,8 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import optuna
+import pandas as pd
 
-from lstm import DEFAULTS, RUL_CAP
+from lstm import DEFAULTS, FEATURES_DIR, RUL_CAP, load_data
 
 HERE = Path(__file__).resolve().parent          # LSTM_FINAL/
 STUDY_DB = HERE / "colab_results" / "optuna_lstm.db"
@@ -48,14 +49,29 @@ def split_validation(val):
             val[val["EngineID"].isin(hold_ids)])
 
 
+def load_tables():
+    """lstm.load_data(), plus a "Flight" column with the real flight number.
+
+    load_data() standardizes every feature, and the flight number ("Cycle")
+    is one of them, so its Cycle column is no longer a flight count. Rows
+    keep their order, so the raw column is copied back alongside it.
+    """
+    tables = load_data()
+    for df, name in zip(tables, ("train", "val", "test")):
+        raw = pd.read_csv(FEATURES_DIR / f"features_{name}.csv", usecols=["Cycle"])
+        df["Flight"] = raw["Cycle"].to_numpy()
+    return tables
+
+
 def window_index(df, last_only=False):
-    """EngineID, Cycle and capped RUL for each window, in the same order as
-    lstm.make_windows, so predictions can be matched to flights."""
-    cols = ["EngineID", "Cycle"] + (["RUL"] if "RUL" in df else [])
-    out = df[cols].sort_values(["EngineID", "Cycle"], kind="stable")
+    """EngineID, flight number and capped RUL for each window, in the same
+    order as lstm.make_windows, so predictions can be matched to flights.
+    df must come from load_tables()."""
+    cols = ["EngineID", "Flight"] + (["RUL"] if "RUL" in df else [])
+    out = df[cols].sort_values(["EngineID", "Flight"], kind="stable")
     if last_only:
         out = out.groupby("EngineID").tail(1)
-    out = out.reset_index(drop=True)
+    out = out.reset_index(drop=True).rename(columns={"Flight": "Cycle"})
     if "RUL" in out:
         out["RUL_true"] = np.minimum(out.pop("RUL"), RUL_CAP)
     return out

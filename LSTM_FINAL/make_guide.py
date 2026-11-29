@@ -20,7 +20,7 @@ from reportlab.lib.units import inch
 from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
-from final_setup import FIG_DIR, HERE, RESULTS_DIR, SEEDS
+from final_setup import FIG_DIR, HERE, RESULTS_DIR, SEEDS, load_best_config
 
 OUT = HERE / "LSTM_FINAL_guide.pdf"
 
@@ -83,9 +83,9 @@ def legend(d, x, y, items):
 
 # ---------------------------------------------------------------- chart A: the model
 def chart_model(cfg):
-    W, H = 500, 430
+    W, H = 500, 375
     d = Drawing(W, H)
-    x, w, h, gap = 20, 330, 42, 13
+    x, w, h, gap = 20, 330, 38, 9
     steps = [
         ("data", "Raw flight records", ["260 training engines run to retirement, 100 test engines cut off earlier",
                                         "3 operating settings, 21 sensors, regime label (6 regimes)"]),
@@ -144,8 +144,9 @@ def chart_protocol(cfg, m):
          "validate_lstm.py also scores every epoch, for the RMSE curves"], "step")
     arrow(d, 190, 150, 190, 129)
     # row 6: holdout score
-    box(d, 375, 85, 105, 64, "Holdout score", [f"RMSE {m['rmse']:.2f}", f"MAE {m['mae']:.2f}",
-                                               f"bias {m['bias']:+.2f}", "(mean of seeds)"], "result")
+    lines = ([f"RMSE {m['rmse']:.2f}", f"MAE {m['mae']:.2f}", f"bias {m['bias']:+.2f}",
+              "(mean of seeds)"] if m else ["scored once,", "after the final", "training"])
+    box(d, 375, 85, 105, 64, "Holdout score", lines, "result")
     arrow(d, 427, 215, 427, 149)
     arrow(d, 360, 107, 375, 107)
     # row 7: test
@@ -181,9 +182,9 @@ def chart_usage():
                      fontSize=6.8, fillColor=MUTED, textAnchor="middle"))
         if i:
             arrow(d, x1 + w1 / 2, ys[i - 1], x1 + w1 / 2, y + h)
-    xb, mid = x2 + w2 + 12, (ys[4] + ys[2] + h) / 2
-    bracket(d, xb, ys[4], ys[2] + h, "Colab GPU", None, color=BLUE)
-    for k, text in enumerate(["validate_lstm_colab.ipynb", "runs these three", "and zips the outputs"]):
+    xb, mid = x2 + w2 + 12, (ys[5] + ys[2] + h) / 2
+    bracket(d, xb, ys[5], ys[2] + h, "Colab GPU", None, color=BLUE)
+    for k, text in enumerate(["validate_lstm_colab.ipynb", "runs these four", "and zips the outputs"]):
         d.add(String(xb + 7, mid - 10 - 9 * k, text, fontName="Helvetica", fontSize=7,
                      fillColor=INK_2))
     legend(d, x1, H - 14, [("file", "script / notebook"), ("data", "what it writes")])
@@ -192,6 +193,11 @@ def chart_usage():
 
 # ---------------------------------------------------------------- document
 def table(rows, widths, header=True):
+    # body cells become Paragraphs so long text wraps inside its column
+    cell = ParagraphStyle("cell", fontName="Helvetica", fontSize=8.5, leading=10.5, textColor=INK)
+    first = 1 if header else 0
+    rows = rows[:first] + [[Paragraph(c, cell) if isinstance(c, str) else c for c in r]
+                           for r in rows[first:]]
     t = Table(rows, colWidths=widths, hAlign="LEFT")
     style = [("FONT", (0, 0), (-1, -1), "Helvetica", 8.5),
              ("TEXTCOLOR", (0, 0), (-1, -1), INK),
@@ -226,17 +232,10 @@ CODE = ParagraphStyle("code", parent=BODY, fontName="Courier", fontSize=8.3, lea
                       spaceAfter=8)
 
 
-def main():
-    summary = json.loads((RESULTS_DIR / "validation_metrics.json").read_text())
-    cfg, mets = summary["config"], summary["metrics"]
-    ens, last = mets["ensemble"]["all_windows"], mets["ensemble"]["last_flight"]
-    test = pd.read_csv(RESULTS_DIR / "test_predictions.csv")
-
-    story = [
-        Paragraph("Final LSTM for engine RUL prediction", H1),
-        Paragraph("How the model works, how it was validated, and how to run the scripts in "
-                  "<font face='Courier'>LSTM_FINAL/</font>.", BODY),
-        Spacer(1, 4),
+def results_summary(summary, test):
+    ens = summary["metrics"]["ensemble"]["all_windows"]
+    last = summary["metrics"]["ensemble"]["last_flight"]
+    return [
         table([["", "Holdout engines (26)"],
                ["RMSE, every flight (mean of 5 seeds)", f"{ens['rmse']:.2f} flights"],
                ["RMSE, single seeds", f"{summary['single_seed_rmse_mean']:.2f} ± "
@@ -249,6 +248,64 @@ def main():
         Paragraph("The holdout engines were not used to choose anything: not the settings, not the "
                   "epoch, not the features. Their RMSE is the fair estimate of how far off a prediction "
                   "is, in flights, at any point in an engine's life.", BODY),
+    ]
+
+
+NO_RESULTS = ("<b>No results yet.</b> This copy was built before the validation ran. Run "
+              "<font face='Courier'>validate_lstm_colab.ipynb</font> on a Colab GPU (section 3): it "
+              "rebuilds this guide with the holdout scores and the figures.")
+
+
+def results_figures(cfg):
+    return [
+        figure("01_rmse_per_epoch.png",
+               "RMSE after each epoch on the three engine groups. A training curve that keeps falling "
+               "while the tune and holdout curves level off or rise means the extra epochs only fit "
+               f"the training engines. Weights are kept at epoch {cfg['epochs']}, the epoch the search "
+               "chose; the later epochs are shown, not used."),
+        figure("02_holdout_rmse_by_seed.png",
+               "Holdout RMSE of each seed and of their mean. The spread between seeds is the "
+               "run-to-run noise; averaging the seeds usually removes part of it."),
+        figure("03_holdout_predicted_vs_true.png",
+               "Every holdout flight. Points on the dashed line are perfect; the column at 125 is early "
+               "life, where the target is capped.", width=4.6 * inch),
+        figure("04_holdout_engines.png",
+               "Six holdout engines from shortest to longest life. The flat part of the true RUL is "
+               "the 125-flight cap; after it, a good prediction follows the straight countdown to 0."),
+        figure("05_holdout_error_by_rul.png",
+               "Error by true remaining life. Above zero means the model predicts more life than "
+               "remains, the costly direction for maintenance."),
+        figure("06_test_predictions.png",
+               "Test engines: predicted RUL at the last observed flight, with the spread of the five "
+               "seeds."),
+        figure("07_test_trajectories.png",
+               "Predicted RUL at every observed flight of every test engine. Lines that fall steadily "
+               "mean the predictions stay consistent as each engine ages."),
+        figure("08_test_health_vs_predicted.png",
+               "Left: each test engine's health indicator placed by its predicted RUL, against the "
+               "training fleet's median. Right: health indicator at the last observed flight against "
+               "predicted RUL; a strong negative correlation means more wear, less predicted life."),
+    ]
+
+
+def main():
+    have_results = all(p.exists() for p in [RESULTS_DIR / "validation_metrics.json",
+                                             RESULTS_DIR / "test_predictions.csv",
+                                             FIG_DIR / "01_rmse_per_epoch.png"])
+    if have_results:
+        summary = json.loads((RESULTS_DIR / "validation_metrics.json").read_text())
+        cfg, ens = summary["config"], summary["metrics"]["ensemble"]["all_windows"]
+        test = pd.read_csv(RESULTS_DIR / "test_predictions.csv")
+    else:
+        cfg, _ = load_best_config()
+        ens = None
+
+    story = [
+        Paragraph("Final LSTM for engine RUL prediction", H1),
+        Paragraph("How the model works, how it was validated, and how to run the scripts in "
+                  "<font face='Courier'>LSTM_FINAL/</font>.", BODY),
+        Spacer(1, 4),
+        *(results_summary(summary, test) if have_results else [Paragraph(NO_RESULTS, BODY)]),
         Paragraph("1. How the model works", H2),
         Paragraph("Each prediction starts from the flights recorded so far. The feature steps turn "
                   "21 noisy sensors into a clean wear signal; the LSTM reads that signal over the last "
@@ -265,20 +322,29 @@ def main():
         Paragraph("Run the scripts in this order. Each reads what the step before it wrote, so "
                   "after a change you only rerun from that step on.", BODY),
         chart_usage(),
-        Paragraph("Commands", H2),
-        Paragraph("From the repository root:", BODY),
+        Paragraph("On a Colab GPU (recommended)", H2),
+        Paragraph("Validation is the only slow step. <font face='Courier'>validate_lstm_colab.ipynb"
+                  "</font> runs the four scripts on a Colab GPU, unchanged:", BODY),
+        Paragraph("1. Commit and push <font face='Courier'>LSTM_FINAL/</font> to a GitHub branch; set "
+                  "<font face='Courier'>BRANCH</font> in the notebook to it.<br/>"
+                  "2. In Colab (browser or VS Code's Colab extension): Runtime &gt; Change runtime "
+                  "type &gt; GPU, then Run all.<br/>"
+                  "3. It prints the results into the notebook and downloads "
+                  "<font face='Courier'>lstm_final_results.zip</font> (models, results, figures and "
+                  "this PDF). Unzip it into <font face='Courier'>LSTM_FINAL/</font>.", BODY),
+        Paragraph("Locally", H2),
+        Paragraph("From the repository root (validation takes about 30 minutes on a CPU):", BODY),
         Paragraph("python LSTM_FINAL/validate_lstm.py<br/>python LSTM_FINAL/predict_lstm.py<br/>"
                   "python LSTM_FINAL/plot_lstm.py<br/>python LSTM_FINAL/make_guide.py", CODE),
-        Paragraph("Which to use when", H2),
+        KeepTogether([Paragraph("Which to use when", H2),
         table([["Situation", "Use"],
-               ["Re-run the validation on a laptop", "validate_lstm.py (about 30 min, CPU)"],
-               ["Re-run it fast", "validate_lstm_colab.ipynb on a Colab GPU; unzip its "
-                                  "download into LSTM_FINAL/"],
-               ["Only new test predictions or figures", "predict_lstm.py, plot_lstm.py (seconds)"],
+               ["Run the validation", "validate_lstm_colab.ipynb on a Colab GPU; unzip its "
+                                      "download into LSTM_FINAL/"],
+               ["Only new test predictions or figures", "predict_lstm.py, plot_lstm.py, "
+                                                        "make_guide.py locally (seconds each)"],
                ["Search the settings again", "tune_lstm_colab.ipynb; put its optuna_lstm.db in "
-                                             "colab_results/, then re-run validation"]],
-              [2.4 * inch, 4.2 * inch]),
-        PageBreak(),
+                                             "colab_results/, then rerun the validation"]],
+              [2.4 * inch, 4.2 * inch])]),
         Paragraph("4. Output files", H2),
         table([["File", "Contents"],
                ["models/lstm_seed{0-4}.pt", f"weights of each seed at epoch {cfg['epochs']}"],
@@ -291,31 +357,7 @@ def main():
                ["figures/*.png", "the figures on the following pages"]],
               [2.4 * inch, 4.2 * inch]),
         Paragraph("5. Results", H2),
-        figure("01_rmse_per_epoch.png",
-               "RMSE per epoch. The training curve keeps falling while the tune and holdout curves "
-               f"flatten: more epochs fit the training engines better without helping new ones. "
-               f"Weights are kept at epoch {cfg['epochs']}, the epoch the search chose."),
-        figure("02_holdout_rmse_by_seed.png",
-               "Holdout RMSE of each seed and of their mean. Averaging the seeds removes part of the "
-               "run-to-run noise."),
-        figure("03_holdout_predicted_vs_true.png",
-               "Every holdout flight. Points on the dashed line are perfect; the column at 125 is early "
-               "life, where the target is capped.", width=4.6 * inch),
-        figure("04_holdout_engines.png",
-               "Six holdout engines from shortest to longest life: predicted RUL follows the true "
-               "countdown once wear becomes visible."),
-        figure("05_holdout_error_by_rul.png",
-               "Error by true remaining life. Above zero means the model predicts more life than "
-               "remains, the costly direction for maintenance."),
-        figure("06_test_predictions.png",
-               "Test engines: predicted RUL at the last observed flight, with the spread of the five "
-               "seeds."),
-        figure("07_test_trajectories.png",
-               "Predicted RUL at every observed flight of every test engine. Steady downward lines "
-               "mean the model behaves consistently as each engine ages."),
-        figure("08_test_health_vs_predicted.png",
-               "Left: each test engine's health indicator placed by its predicted RUL, against the "
-               "training fleet's median. Right: higher health indicator, lower predicted RUL."),
+        *(results_figures(cfg) if have_results else [Paragraph(NO_RESULTS, BODY)]),
         Paragraph("Notes", H2),
         Paragraph("• Results differ slightly between a CPU and a GPU run, and between machines, "
                   "because training is random; the five seeds show how large that variation is.", BODY),

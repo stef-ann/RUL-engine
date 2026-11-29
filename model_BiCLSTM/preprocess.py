@@ -20,7 +20,7 @@ from flight 20 on). Turn it off with --no-hi to run the paper's inputs alone.
 Every fitted step (K-means, regime statistics, settings scaler, Random
 Forest, PCA) uses only the 208 training engines. The 52 validation engines
 are the same ones features.ipynb holds out, so results are comparable with
-the LSTM in model_LSTM/.
+the LSTM in LSTM_FINAL/.
 
 Run (from anywhere):  python model_BiCLSTM/preprocess.py
 Writes model_BiCLSTM/features/{train,val,test}.csv and feature_names.txt.

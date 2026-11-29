@@ -1,6 +1,6 @@
 """Bayesian hyperparameter search for the Bi-cLSTM in bi_clstm.py, using Optuna.
 
-Same protocol as model_LSTM/tune_lstm.py, so the two models are compared
+Same protocol as LSTM_FINAL/tune_lstm.py, so the two models are compared
 fairly:
   - TPE sampler proposes settings; a median pruner stops weak trials early.
   - The 52 validation engines are split in half by engine (alternate IDs):

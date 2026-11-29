@@ -8,7 +8,7 @@ Re-implementation of R. H. Chowdhury, N. Daiyan, F. Ahmed, M. R. Iqbal, M. Sheik
 |---|---|
 | [`preprocess.py`](preprocess.py) | The paper's preprocessing plus our PCA health indicator; writes `features/` |
 | [`bi_clstm.py`](bi_clstm.py) | Model, training with early stopping, test predictions |
-| [`tune_bi_clstm.py`](tune_bi_clstm.py) | Optuna search, same protocol as `model_LSTM/tune_lstm.py` |
+| [`tune_bi_clstm.py`](tune_bi_clstm.py) | Optuna search, same protocol as `LSTM_FINAL/tune_lstm.py` |
 | [`../rul_common.py`](../rul_common.py) | Raw data loading, the 208 / 52 engine split, and the PCA health indicator, shared with `model_ConvBiLSTM/` |
 
 ## How to run
@@ -49,7 +49,7 @@ flights x features -> Linear + ReLU (proj)
 
 The Corrector is a small feedforward network on each flight's LSTM output and the block's input; its output is added back to the LSTM output (a residual correction). A block's summary is its forward state at the last flight and its backward state at the first flight, so both directions have read the whole window. Both directions only read flights inside the window, which have already happened, so the model does not see the future.
 
-The paper gives the structure but not the sizes. Defaults here: 4 blocks (the paper's choice), 64 projection units, 64 LSTM units per direction, 64 Corrector units, learning rate 10⁻³, batch 256, MSE loss, Adam, early stopping after 10 epochs without improvement. Optional dropout and L1 / L2, as in `model_LSTM/lstm.py`, default to off.
+The paper gives the structure but not the sizes. Defaults here: 4 blocks (the paper's choice), 64 projection units, 64 LSTM units per direction, 64 Corrector units, learning rate 10⁻³, batch 256, MSE loss, Adam, early stopping after 10 epochs without improvement. Optional dropout and L1 / L2, as in `LSTM_FINAL/lstm.py`, default to off.
 
 ## Differences from the paper worth knowing
 

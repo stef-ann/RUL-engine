@@ -19,8 +19,8 @@ import pandas as pd
 import torch
 
 from final_setup import (MODELS_DIR, RESULTS_DIR, SEEDS, load_best_config,
-                         window_index)
-from lstm import FEATURES, LSTMRegressor, load_data, make_windows, predict
+                         window_index, load_tables)
+from lstm import FEATURES, LSTMRegressor, make_windows, predict
 
 
 def load_models(cfg):
@@ -38,7 +38,7 @@ def load_models(cfg):
 def main():
     cfg, _ = load_best_config()
     models = load_models(cfg)
-    _, _, test = load_data()
+    _, _, test = load_tables()
     w = cfg["window"]
 
     # Last observed flight of each test engine: the prediction to report.

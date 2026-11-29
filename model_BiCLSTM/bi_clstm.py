@@ -21,7 +21,7 @@ Inputs:  --inputs paper  features from preprocess.py: the paper's pipeline
                          plus our PCA health indicator (health,
                          health_delta, health_slope)
          --inputs ours   the feature tables from features.ipynb, as in
-                         model_LSTM/lstm.py, to separate the effect of the
+                         LSTM_FINAL/lstm.py, to separate the effect of the
                          architecture from that of the preprocessing.
 
 Run (from anywhere):  python model_BiCLSTM/preprocess.py     # once
@@ -61,7 +61,7 @@ DEFAULTS = dict(
     batch=256,
     epochs=60,      # upper limit; early stopping usually ends sooner
     patience=10,    # epochs without validation improvement before stopping
-    l1=0.0,         # optional lasso / ridge, as in model_LSTM/lstm.py
+    l1=0.0,         # optional lasso / ridge, as in LSTM_FINAL/lstm.py
     l2=0.0,
     seed=0,
 )
@@ -72,7 +72,7 @@ def load_data(inputs="paper"):
     """Train, validation and test tables plus the feature list.
 
     'paper' features are already standardized by preprocess.py; 'ours' are
-    standardized on the training engines here, as in model_LSTM/lstm.py.
+    standardized on the training engines here, as in LSTM_FINAL/lstm.py.
     """
     if inputs == "paper":
         names = (PAPER_DIR / "feature_names.txt").read_text().split()

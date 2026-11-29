@@ -8,7 +8,7 @@ Re-implementation of C. W. Hong, C. Lee, K. Lee, M.-S. Ko, D. E. Kim, K. Hur, "R
 |---|---|
 | [`preprocess.py`](preprocess.py) | The paper's preprocessing, adapted to six regimes, plus our PCA health indicator; writes `features/` |
 | [`conv_bilstm.py`](conv_bilstm.py) | Model, training with early stopping, test predictions |
-| [`tune_conv_bilstm.py`](tune_conv_bilstm.py) | Optuna search, same protocol as `model_LSTM/tune_lstm.py` |
+| [`tune_conv_bilstm.py`](tune_conv_bilstm.py) | Optuna search, same protocol as `LSTM_FINAL/tune_lstm.py` |
 | [`../rul_common.py`](../rul_common.py) | Raw data loading, the 208 / 52 engine split, and the PCA health indicator, shared with `model_BiCLSTM/` |
 
 ## How to run
@@ -32,7 +32,7 @@ The network has 1.37 million parameters and takes about 1.7 minutes per epoch on
 | `USE_AMP` | Mixed precision on the GPU, for speed; turn it off if the losses turn NaN |
 | `USE_DRIVE` | Keep the Optuna database in Google Drive between sessions |
 
-It downloads the test predictions and the Optuna database at the end.
+At the end it prints the test predictions and the Optuna trial table into the notebook's output, so they are saved with the notebook. In Colab in the browser, it also downloads the predictions and the Optuna database. From VS Code the kernel runs on Colab's machine, so files it writes stay there; save the notebook and the printed results come with it.
 
 ## Preprocessing
 

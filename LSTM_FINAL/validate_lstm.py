@@ -33,7 +33,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from final_setup import (MAX_EPOCHS, MODELS_DIR, RESULTS_DIR, SEEDS,
                          load_best_config, metrics, split_validation,
-                         window_index)
+                         window_index, load_tables)
 from lstm import (FEATURES, RUL_CAP, LSTMRegressor, load_data, make_windows,
                   penalty, rmse)
 
@@ -117,7 +117,7 @@ def main():
     history = pd.DataFrame([h for _, hist, _ in results for h in hist])
     history.to_csv(RESULTS_DIR / "training_history.csv", index=False)
 
-    _, val, _ = load_data()
+    _, val, _ = load_tables()
     _, hold = split_validation(val)
     table = window_index(hold)
     for seed, _, pred in results:

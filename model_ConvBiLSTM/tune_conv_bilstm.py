@@ -1,6 +1,6 @@
 """Bayesian hyperparameter search for the convolutional Bi-LSTM, using Optuna.
 
-Same protocol as model_LSTM/tune_lstm.py and model_BiCLSTM/tune_bi_clstm.py:
+Same protocol as LSTM_FINAL/tune_lstm.py and model_BiCLSTM/tune_bi_clstm.py:
 TPE sampler, median pruner, the 52 validation engines split by engine into
 "tune" (scores every trial, drives early stopping) and "holdout" (scored once,
 for the best setting). Searches the settings the paper does not give
