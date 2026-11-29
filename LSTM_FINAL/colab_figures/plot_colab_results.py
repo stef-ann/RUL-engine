@@ -4,7 +4,7 @@
 2. Optuna optimization history: validation RMSE per trial and the best-so-far curve.
 3. Hyperparameter importance (fANOVA) for the same study.
 
-Run from anywhere:  python model_LSTM/colab_figures/plot_colab_results.py
+Run from anywhere:  python LSTM_FINAL/colab_figures/plot_colab_results.py
 Saves PNGs next to this script.
 """
 from pathlib import Path
@@ -16,7 +16,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent                   # repo root (for Features/)
-RESULTS = HERE.parent / "colab_results"     # model_LSTM/colab_results
+RESULTS = HERE.parent / "colab_results"     # LSTM_FINAL/colab_results
 
 SURFACE, INK, INK_2, MUTED = "#fcfcfb", "#0b0b0b", "#52514e", "#898781"
 GRID, AXIS, ENGINE_LINE = "#e1e0d9", "#c3c2b7", "#b5b4ad"

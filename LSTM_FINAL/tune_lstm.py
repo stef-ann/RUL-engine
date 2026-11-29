@@ -11,9 +11,9 @@ The 52 validation engines are split in half by engine:
     reported RMSE was not used to choose the hyperparameters.
 The test engines are not touched until the best model makes its predictions.
 
-Run (from anywhere):  python model_LSTM/tune_lstm.py                    # 30 trials
-                      python model_LSTM/tune_lstm.py --trials 50 --timeout 3600
-Results are stored in model_LSTM/optuna_lstm.db, so a rerun continues the same study.
+Run (from anywhere):  python LSTM_FINAL/tune_lstm.py                    # 30 trials
+                      python LSTM_FINAL/tune_lstm.py --trials 50 --timeout 3600
+Results are stored in LSTM_FINAL/optuna_lstm.db, so a rerun continues the same study.
 """
 
 import argparse

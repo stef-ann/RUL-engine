@@ -7,10 +7,10 @@ the RUL at the last flight of each window.
 Optional ridge (L2) and lasso (L1) penalties on every weight matrix of the
 network (LSTM input and recurrent weights, and the linear head; not biases).
 
-Run (from anywhere):  python model_LSTM/lstm.py                # no penalty
-                      python model_LSTM/lstm.py --l2 1e-5      # ridge
-                      python model_LSTM/lstm.py --l1 1e-6      # lasso
-Predictions are written to model_LSTM/lstm_test_predictions.csv.
+Run (from anywhere):  python LSTM_FINAL/lstm.py                # no penalty
+                      python LSTM_FINAL/lstm.py --l2 1e-5      # ridge
+                      python LSTM_FINAL/lstm.py --l1 1e-6      # lasso
+Predictions are written to LSTM_FINAL/lstm_test_predictions.csv.
 
 tune_lstm.py imports the functions below to search hyperparameters.
 """
@@ -24,7 +24,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-HERE = Path(__file__).resolve().parent      # model_LSTM/
+HERE = Path(__file__).resolve().parent      # LSTM_FINAL/
 FEATURES_DIR = HERE.parent / "Features"     # written by features.ipynb
 
 FEATURES = ["Ps30", "T50", "BPR", "htBleed", "T24", "T30",
